@@ -40,10 +40,16 @@ class DaxResponse(BaseModel):
 
 def _load_dataframe_for_processing_user(filename: str, current_user: UserInDB) -> pd.DataFrame:
     files_dir = user_files_dir(current_user.id)
+    cleaned_dir = user_cleaned_dir(current_user.id)
     ensure_dir(files_dir)
+    ensure_dir(cleaned_dir)
     file_path = files_dir / filename
     if not file_path.exists():
-        raise HTTPException(status_code=404, detail=f"File '{filename}' not found")
+        temp_path = cleaned_dir / filename
+        if temp_path.exists():
+            file_path = temp_path
+        else:
+            raise HTTPException(status_code=404, detail=f"File '{filename}' not found")
     ext = file_path.suffix.lower()
     try:
         if ext == ".csv":

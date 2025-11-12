@@ -203,10 +203,16 @@ async def preview_datatypes(request: DataTypesPreviewRequest, current_user: User
 async def convert_datatypes(request: DataTypesConvertRequest, current_user: UserInDB = Depends(get_current_active_user)):
     try:
         files_dir = user_files_dir(current_user.id)
+        cleaned_dir = user_cleaned_dir(current_user.id)
         ensure_dir(files_dir)
+        ensure_dir(cleaned_dir)
         file_path = files_dir / request.filename
         if not file_path.exists():
-            raise HTTPException(status_code=404, detail=f"File '{request.filename}' not found")
+            temp_path = cleaned_dir / request.filename
+            if temp_path.exists():
+                file_path = temp_path
+            else:
+                raise HTTPException(status_code=404, detail=f"File '{request.filename}' not found")
 
         ext = file_path.suffix.lower()
         if ext == '.csv':
@@ -341,7 +347,7 @@ async def convert_datatypes(request: DataTypesConvertRequest, current_user: User
             df_processed.to_excel(converted_path, index=False, engine='openpyxl')
 
         updated_dtypes = df_processed.dtypes.astype(str).to_dict()
-        preview_data = df_processed.head(5).fillna("").to_dict(orient="records")
+        preview_data = df_processed.head(100).fillna("").to_dict(orient="records")
 
         # Register cleaned version
         try:
